@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, abort
+from flask import Flask, render_template, request, abort, redirect, url_for
 import sqlite3
 from pathlib import Path
 
@@ -26,6 +26,14 @@ def init_db():
             active INTEGER NOT NULL DEFAULT 1
         );
 
+        CREATE TABLE IF NOT EXISTS reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            place_id INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (place_id) REFERENCES places(id)
+        );
+
         INSERT OR IGNORE INTO places
             (id, name, category, description, city, rating, active)
         VALUES
@@ -38,6 +46,20 @@ def init_db():
     )
     conn.commit()
     conn.close()
+
+
+def get_active_place(conn, place_id):
+    return conn.execute(
+        "SELECT * FROM places WHERE id = ? AND active = 1",
+        (place_id,),
+    ).fetchone()
+
+
+def get_place_reviews(conn, place_id):
+    return conn.execute(
+        "SELECT * FROM reviews WHERE place_id = ? ORDER BY id ASC",
+        (place_id,),
+    ).fetchall()
 
 
 @app.route("/")
@@ -73,13 +95,42 @@ def index():
 @app.route("/place/<int:place_id>")
 def place_details(place_id):
     conn = get_db()
-    place = conn.execute(
-        "SELECT * FROM places WHERE id = ? AND active = 1",
-        (place_id,),
-    ).fetchone()
+    place = get_active_place(conn, place_id)
+    reviews = get_place_reviews(conn, place_id) if place else []
     conn.close()
 
-    return render_template("place.html", place=place)
+    return render_template("place.html", place=place, reviews=reviews)
+
+
+@app.post("/place/<int:place_id>/reviews")
+def submit_review(place_id):
+    conn = get_db()
+    place = get_active_place(conn, place_id)
+
+    if place is None:
+        conn.close()
+        abort(404)
+
+    review_content = request.form.get("review", "")
+
+    if not review_content.strip():
+        reviews = get_place_reviews(conn, place_id)
+        conn.close()
+        return render_template(
+            "place.html",
+            place=place,
+            reviews=reviews,
+            review_error="Please enter a review before submitting.",
+        ), 400
+
+    conn.execute(
+        "INSERT INTO reviews (place_id, content) VALUES (?, ?)",
+        (place_id, review_content),
+    )
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("place_details", place_id=place_id))
 
 
 if __name__ == "__main__":

@@ -30,12 +30,23 @@ button { border: 0; border-radius: 10px; padding: 0 22px; background: #5b67d8; c
 .card p { color: #667085; line-height: 1.55; min-height: 50px; }
 .card-bottom { color: #667085; font-size: 14px; margin-top: 20px; }
 .card a, .back { color: #4b57c7; text-decoration: none; font-weight: 700; }
-.empty, .detail { background: white; border: 1px solid #e4e7ec; border-radius: 16px; padding: 32px; }
+.empty, .detail, .reviews-panel { background: white; border: 1px solid #e4e7ec; border-radius: 16px; padding: 32px; }
 .back { display: inline-block; margin: 38px 0 18px; }
-.detail { max-width: 760px; margin-bottom: 70px; }
+.detail { max-width: 760px; margin-bottom: 22px; }
 .detail h1 { font-size: 48px; margin-bottom: 10px; }
 .big { font-size: 20px; }
 .meta { display: flex; gap: 80px; margin-top: 30px; padding-top: 25px; border-top: 1px solid #eaecf0; line-height: 1.7; }
+.reviews-panel { max-width: 760px; margin-bottom: 70px; }
+.reviews-panel h2, .reviews-panel h3 { margin-top: 0; }
+.review-intro, .empty-reviews { color: #667085; line-height: 1.55; }
+.review-form { display: flex; flex-direction: column; gap: 12px; margin: 24px 0 32px; }
+.review-form label { font-weight: 800; }
+.review-form textarea { width: 100%; padding: 14px 16px; border: 1px solid #d0d5dd; border-radius: 10px; font: inherit; line-height: 1.5; resize: vertical; }
+.review-form button { align-self: flex-start; min-height: 44px; }
+.review-error { margin: 0; color: #b42318; font-weight: 700; }
+.review-list { border-top: 1px solid #eaecf0; padding-top: 24px; }
+.review-card { background: #f9fafb; border: 1px solid #e4e7ec; border-radius: 12px; padding: 18px; margin-top: 14px; }
+.review-card p { margin: 0; color: #344054; line-height: 1.6; white-space: pre-wrap; }
 footer { padding: 28px 0; border-top: 1px solid #e4e7ec; color: #98a2b3; }
 @media (max-width: 700px) {
     .grid { grid-template-columns: 1fr; }
