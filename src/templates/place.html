@@ -14,4 +14,31 @@
         <div><strong>Status</strong><br>Open for discovery</div>
     </div>
 </article>
+
+{% if place %}
+<section class="reviews-panel">
+    <h2>Visitor reviews</h2>
+    <p class="review-intro">Share what you thought about {{ place["name"] }} and read experiences from other visitors.</p>
+
+    <form class="review-form" method="post" action="{{ url_for('submit_review', place_id=place['id']) }}">
+        <label for="review">Write a review</label>
+        <textarea id="review" name="review" rows="5" placeholder="Tell other visitors about your experience..." required></textarea>
+        {% if review_error %}
+            <p class="review-error">{{ review_error }}</p>
+        {% endif %}
+        <button type="submit">Submit review</button>
+    </form>
+
+    <div class="review-list">
+        <h3>Reviews for this place</h3>
+        {% for review in reviews %}
+            <article class="review-card">
+                <p>{{ review["content"] }}</p>
+            </article>
+        {% else %}
+            <p class="empty-reviews">No reviews yet. Be the first to share your experience.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 {% endblock %}
