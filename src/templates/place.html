@@ -7,11 +7,23 @@
 <article class="detail">
     <div class="category">{{ place["category"] }}</div>
     <h1>{{ place["name"] }}</h1>
-    <div class="rating big">★ {{ "%.1f"|format(place["rating"]) }}</div>
+    <div class="rating big">★ {{ "%.1f"|format(place["rating"]) }} ({{ place["rating_count"] }} {{ "rating" if place["rating_count"] == 1 else "ratings" }})</div>
     <p class="lead">{{ place["description"] }}</p>
     <div class="meta">
         <div><strong>City</strong><br>{{ place["city"] }}</div>
         <div><strong>Status</strong><br>Open for discovery</div>
     </div>
+
+    <form class="rating-form" method="post" action="{{ url_for('rate_place', place_id=place['id']) }}">
+        <fieldset>
+            <legend>Rate this place</legend>
+            <label><input type="radio" name="rating" value="1" required> 1 star</label>
+            <label><input type="radio" name="rating" value="2"> 2 stars</label>
+            <label><input type="radio" name="rating" value="3"> 3 stars</label>
+            <label><input type="radio" name="rating" value="4"> 4 stars</label>
+            <label><input type="radio" name="rating" value="5"> 5 stars</label>
+        </fieldset>
+        <button type="submit">Submit rating</button>
+    </form>
 </article>
 {% endblock %}
