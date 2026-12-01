@@ -26,6 +26,8 @@ button { border: 0; border-radius: 10px; padding: 0 22px; background: #5b67d8; c
 .card-top, .card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .category { color: #5b67d8; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .rating { color: #a15c00; font-weight: 700; }
+.rating-count { color: #667085; font-size: 14px; margin-top: 6px; }
+.detail-rating-count { margin-bottom: 16px; }
 .card h2 { margin: 14px 0 8px; }
 .card p { color: #667085; line-height: 1.55; min-height: 50px; }
 .card-bottom { color: #667085; font-size: 14px; margin-top: 20px; }
@@ -36,6 +38,20 @@ button { border: 0; border-radius: 10px; padding: 0 22px; background: #5b67d8; c
 .detail h1 { font-size: 48px; margin-bottom: 10px; }
 .big { font-size: 20px; }
 .meta { display: flex; gap: 80px; margin-top: 30px; padding-top: 25px; border-top: 1px solid #eaecf0; line-height: 1.7; }
+.rating-panel { margin-top: 30px; padding-top: 25px; border-top: 1px solid #eaecf0; }
+.rating-panel h2 { margin: 0 0 16px; }
+.rating-form { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.rating-form button { min-height: 44px; }
+.rating-options { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; border: 0; }
+.rating-options legend { flex-basis: 100%; margin-bottom: 4px; color: #667085; font-weight: 700; }
+.rating-options label { cursor: pointer; }
+.rating-options input { position: absolute; opacity: 0; }
+.rating-options span { display: inline-block; border: 1px solid #d0d5dd; border-radius: 999px; padding: 9px 13px; background: #fff; color: #a15c00; font-weight: 800; }
+.rating-options input:checked + span,
+.rating-options input:focus + span { border-color: #5b67d8; box-shadow: 0 0 0 3px rgba(91, 103, 216, .18); }
+.message { border-radius: 10px; margin: 18px 0; padding: 12px 14px; font-weight: 700; }
+.success { background: #ecfdf3; color: #027a48; border: 1px solid #abefc6; }
+.error { background: #fef3f2; color: #b42318; border: 1px solid #fecdca; }
 footer { padding: 28px 0; border-top: 1px solid #e4e7ec; color: #98a2b3; }
 @media (max-width: 700px) {
     .grid { grid-template-columns: 1fr; }
