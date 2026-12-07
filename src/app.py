@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, abort
+from flask import Flask, render_template, request, abort, redirect, url_for
 import sqlite3
 from pathlib import Path
 
@@ -23,21 +23,49 @@ def init_db():
             description TEXT NOT NULL,
             city TEXT NOT NULL,
             rating REAL NOT NULL,
+            rating_count INTEGER NOT NULL DEFAULT 1,
             active INTEGER NOT NULL DEFAULT 1
         );
+        '''
+    )
 
+    columns = {
+        column["name"] for column in conn.execute("PRAGMA table_info(places)").fetchall()
+    }
+    if "rating_count" not in columns:
+        conn.execute(
+            "ALTER TABLE places ADD COLUMN rating_count INTEGER NOT NULL DEFAULT 1"
+        )
+
+    conn.executescript(
+        '''
         INSERT OR IGNORE INTO places
-            (id, name, category, description, city, rating, active)
+            (id, name, category, description, city, rating, rating_count, active)
         VALUES
-            (1, 'Old Town Square', 'Historic', 'A lively historic square with cafés and beautiful architecture.', 'Kyiv', 4.8, 1),
-            (2, 'Riverside Park', 'Nature', 'A quiet green area for walking, cycling, and relaxing.', 'Kyiv', 4.5, 1),
-            (3, 'Science Museum', 'Museum', 'Interactive exhibitions covering science and technology.', 'Kyiv', 4.7, 1),
-            (4, 'Central Market', 'Food', 'A traditional market with local food and small vendors.', 'Kyiv', 4.2, 1),
-            (5, 'Hidden Gallery', 'Art', 'A small contemporary art gallery with rotating exhibitions.', 'Kyiv', 4.6, 0);
+            (1, 'Old Town Square', 'Historic', 'A lively historic square with cafés and beautiful architecture.', 'Kyiv', 4.8, 1, 1),
+            (2, 'Riverside Park', 'Nature', 'A quiet green area for walking, cycling, and relaxing.', 'Kyiv', 4.5, 1, 1),
+            (3, 'Science Museum', 'Museum', 'Interactive exhibitions covering science and technology.', 'Kyiv', 4.7, 1, 1),
+            (4, 'Central Market', 'Food', 'A traditional market with local food and small vendors.', 'Kyiv', 4.2, 1, 1),
+            (5, 'Hidden Gallery', 'Art', 'A small contemporary art gallery with rotating exhibitions.', 'Kyiv', 4.6, 1, 0);
         '''
     )
     conn.commit()
     conn.close()
+
+
+def parse_rating(raw_rating):
+    if raw_rating is None:
+        abort(400)
+
+    try:
+        rating = int(raw_rating)
+    except (TypeError, ValueError):
+        abort(400)
+
+    if str(rating) != raw_rating.strip() or rating < 1 or rating > 5:
+        abort(400)
+
+    return rating
 
 
 @app.route("/")
@@ -57,7 +85,9 @@ def index():
         ).fetchall()
 
     total_places = conn.execute("SELECT COUNT(*) FROM places").fetchone()[0]
-    average_rating = conn.execute("SELECT AVG(rating) FROM places").fetchone()[0]
+    average_rating = conn.execute(
+        "SELECT AVG(rating) FROM places WHERE active = 1"
+    ).fetchone()[0]
 
     conn.close()
 
@@ -79,7 +109,35 @@ def place_details(place_id):
     ).fetchone()
     conn.close()
 
+    if place is None:
+        abort(404)
+
     return render_template("place.html", place=place)
+
+
+@app.route("/place/<int:place_id>/rate", methods=["POST"])
+def rate_place(place_id):
+    rating = parse_rating(request.form.get("rating"))
+
+    conn = get_db()
+    cursor = conn.execute(
+        """
+        UPDATE places
+        SET rating = ((rating * rating_count) + ?) / (rating_count + 1),
+            rating_count = rating_count + 1
+        WHERE id = ? AND active = 1
+        """,
+        (rating, place_id),
+    )
+
+    if cursor.rowcount == 0:
+        conn.close()
+        abort(404)
+
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("place_details", place_id=place_id))
 
 
 if __name__ == "__main__":
