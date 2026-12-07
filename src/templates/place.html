@@ -14,4 +14,30 @@
         <div><strong>Status</strong><br>Open for discovery</div>
     </div>
 </article>
+
+<section class="reviews" aria-labelledby="reviews-heading">
+    <div class="reviews-header">
+        <p class="eyebrow">VISITOR REVIEWS</p>
+        <h2 id="reviews-heading">Reviews for {{ place["name"] }}</h2>
+    </div>
+
+    <form class="review-form" method="post" action="{{ url_for('submit_review', place_id=place['id']) }}">
+        <label for="review_text">Share your experience</label>
+        {% if review_error %}
+            <div class="review-error" role="alert">{{ review_error }}</div>
+        {% endif %}
+        <textarea id="review_text" name="review_text" rows="5" required placeholder="Write your review...">{{ review_text or "" }}</textarea>
+        <button type="submit">Submit review</button>
+    </form>
+
+    <div class="review-list">
+        {% for review in reviews %}
+            <article class="review-card">
+                <p>{{ review["review_text"] }}</p>
+            </article>
+        {% else %}
+            <div class="reviews-empty">No reviews yet. Be the first visitor to share your experience.</div>
+        {% endfor %}
+    </div>
+</section>
 {% endblock %}

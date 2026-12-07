@@ -26,6 +26,14 @@ def init_db():
             active INTEGER NOT NULL DEFAULT 1
         );
 
+        CREATE TABLE IF NOT EXISTS reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            place_id INTEGER NOT NULL,
+            review_text TEXT NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (place_id) REFERENCES places(id)
+        );
+
         INSERT OR IGNORE INTO places
             (id, name, category, description, city, rating, active)
         VALUES
@@ -38,6 +46,20 @@ def init_db():
     )
     conn.commit()
     conn.close()
+
+
+def get_active_place(conn, place_id):
+    return conn.execute(
+        "SELECT * FROM places WHERE id = ? AND active = 1",
+        (place_id,),
+    ).fetchone()
+
+
+def get_place_reviews(conn, place_id):
+    return conn.execute(
+        "SELECT * FROM reviews WHERE place_id = ? ORDER BY id ASC",
+        (place_id,),
+    ).fetchall()
 
 
 @app.route("/")
@@ -73,13 +95,59 @@ def index():
 @app.route("/place/<int:place_id>")
 def place_details(place_id):
     conn = get_db()
-    place = conn.execute(
-        "SELECT * FROM places WHERE id = ? AND active = 1",
-        (place_id,),
-    ).fetchone()
+    place = get_active_place(conn, place_id)
+    if place is None:
+        conn.close()
+        abort(404)
+
+    reviews = get_place_reviews(conn, place_id)
     conn.close()
 
-    return render_template("place.html", place=place)
+    return render_template(
+        "place.html",
+        place=place,
+        reviews=reviews,
+        review_error=None,
+        review_text="",
+    )
+
+
+@app.route("/place/<int:place_id>/reviews", methods=["POST"])
+def submit_review(place_id):
+    review_text = request.form.get("review_text", "")
+
+    conn = get_db()
+    place = get_active_place(conn, place_id)
+    if place is None:
+        conn.close()
+        abort(404)
+
+    if not review_text.strip():
+        reviews = get_place_reviews(conn, place_id)
+        conn.close()
+        return render_template(
+            "place.html",
+            place=place,
+            reviews=reviews,
+            review_error="Review text is required.",
+            review_text=review_text,
+        ), 400
+
+    conn.execute(
+        "INSERT INTO reviews (place_id, review_text) VALUES (?, ?)",
+        (place_id, review_text),
+    )
+    conn.commit()
+    reviews = get_place_reviews(conn, place_id)
+    conn.close()
+
+    return render_template(
+        "place.html",
+        place=place,
+        reviews=reviews,
+        review_error=None,
+        review_text="",
+    )
 
 
 if __name__ == "__main__":
