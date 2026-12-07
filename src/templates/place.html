@@ -8,10 +8,35 @@
     <div class="category">{{ place["category"] }}</div>
     <h1>{{ place["name"] }}</h1>
     <div class="rating big">★ {{ "%.1f"|format(place["rating"]) }}</div>
+    <div class="rating-count detail-rating-count">
+        {{ place["rating_count"] }} rating{% if place["rating_count"] != 1 %}s{% endif %}
+    </div>
     <p class="lead">{{ place["description"] }}</p>
     <div class="meta">
         <div><strong>City</strong><br>{{ place["city"] }}</div>
         <div><strong>Status</strong><br>Open for discovery</div>
     </div>
+
+    <section class="rate-place" aria-labelledby="rate-place-heading">
+        <h2 id="rate-place-heading">Rate this place</h2>
+        <p>Choose a whole-star rating from 1 to 5 based on your experience.</p>
+        {% if rating_error %}
+            <div class="validation-error" role="alert">{{ rating_error }}</div>
+        {% endif %}
+        <form class="rating-form" method="post" action="{{ url_for('place_details', place_id=place['id']) }}">
+            <fieldset>
+                <legend>Your rating</legend>
+                <div class="star-options">
+                    {% for value in range(1, 6) %}
+                        <label>
+                            <input type="radio" name="rating" value="{{ value }}" required>
+                            <span>{{ value }} ★</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <button type="submit">Submit rating</button>
+        </form>
+    </section>
 </article>
 {% endblock %}
