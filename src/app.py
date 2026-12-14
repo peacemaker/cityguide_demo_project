@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, abort
+from flask import Flask, render_template, request, abort, redirect, url_for
 import sqlite3
 from pathlib import Path
 
@@ -24,6 +24,12 @@ def init_db():
             city TEXT NOT NULL,
             rating REAL NOT NULL,
             active INTEGER NOT NULL DEFAULT 1
+        );
+
+        CREATE TABLE IF NOT EXISTS reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            place_id INTEGER NOT NULL,
+            text TEXT NOT NULL
         );
 
         INSERT OR IGNORE INTO places
@@ -70,16 +76,51 @@ def index():
     )
 
 
-@app.route("/place/<int:place_id>")
+@app.route("/place/<int:place_id>", methods=["GET", "POST"])
 def place_details(place_id):
     conn = get_db()
     place = conn.execute(
         "SELECT * FROM places WHERE id = ? AND active = 1",
         (place_id,),
     ).fetchone()
+
+    if request.method == "POST":
+        if place is None:
+            conn.close()
+            abort(404)
+
+        review_text = request.form.get("review", "")
+        if review_text.strip():
+            conn.execute(
+                "INSERT INTO reviews (place_id, text) VALUES (?, ?)",
+                (place_id, review_text.strip()),
+            )
+            conn.commit()
+            conn.close()
+            return redirect(url_for("place_details", place_id=place_id))
+
+        reviews = conn.execute(
+            "SELECT * FROM reviews WHERE place_id = ? ORDER BY id",
+            (place_id,),
+        ).fetchall()
+        conn.close()
+        return render_template(
+            "place.html",
+            place=place,
+            reviews=reviews,
+            review_error="Please enter a review before submitting.",
+            review_text=review_text,
+        ), 400
+
+    reviews = []
+    if place is not None:
+        reviews = conn.execute(
+            "SELECT * FROM reviews WHERE place_id = ? ORDER BY id",
+            (place_id,),
+        ).fetchall()
     conn.close()
 
-    return render_template("place.html", place=place)
+    return render_template("place.html", place=place, reviews=reviews)
 
 
 if __name__ == "__main__":
