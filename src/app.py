@@ -47,9 +47,11 @@ def index():
     conn = get_db()
 
     if query:
+        search_terms = query.split()
+        conditions = " AND ".join("name LIKE ?" for _ in search_terms)
         places = conn.execute(
-            "SELECT * FROM places WHERE active = 1 AND name LIKE ? ORDER BY rating DESC",
-            (f"%{query}%",),
+            f"SELECT * FROM places WHERE active = 1 AND {conditions} ORDER BY rating DESC",
+            tuple(f"%{term}%" for term in search_terms),
         ).fetchall()
     else:
         places = conn.execute(
