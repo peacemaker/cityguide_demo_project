@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, abort
+from flask import Flask, render_template, request, abort, redirect, url_for
 import sqlite3
 from pathlib import Path
 
@@ -36,29 +36,51 @@ def init_db():
             (5, 'Hidden Gallery', 'Art', 'A small contemporary art gallery with rotating exhibitions.', 'Kyiv', 4.6, 0);
         '''
     )
+
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(places)")}
+    if "rating_total" not in columns:
+        conn.execute("ALTER TABLE places ADD COLUMN rating_total REAL")
+    if "rating_count" not in columns:
+        conn.execute("ALTER TABLE places ADD COLUMN rating_count INTEGER")
+
+    # A legacy rating represents one original rating, including its decimal value.
+    conn.execute(
+        "UPDATE places SET rating_total = rating, rating_count = 1 "
+        "WHERE rating_total IS NULL OR rating_count IS NULL"
+    )
     conn.commit()
     conn.close()
+
+
+PLACE_SELECT = """
+    SELECT places.*, rating_total * 1.0 / rating_count AS current_rating
+    FROM places
+"""
 
 
 @app.route("/")
 def index():
     query = request.args.get("q", "").strip()
-
     conn = get_db()
 
     if query:
         places = conn.execute(
-            "SELECT * FROM places WHERE active = 1 AND name LIKE ? ORDER BY rating DESC",
+            PLACE_SELECT
+            + " WHERE active = 1 AND name LIKE ? "
+            + "ORDER BY current_rating DESC",
             (f"%{query}%",),
         ).fetchall()
     else:
         places = conn.execute(
-            "SELECT * FROM places WHERE active = 1 ORDER BY rating DESC"
+            PLACE_SELECT + " WHERE active = 1 ORDER BY current_rating DESC"
         ).fetchall()
 
-    total_places = conn.execute("SELECT COUNT(*) FROM places").fetchone()[0]
-    average_rating = conn.execute("SELECT AVG(rating) FROM places").fetchone()[0]
-
+    total_places = conn.execute(
+        "SELECT COUNT(*) FROM places WHERE active = 1"
+    ).fetchone()[0]
+    average_rating = conn.execute(
+        "SELECT AVG(rating_total * 1.0 / rating_count) FROM places WHERE active = 1"
+    ).fetchone()[0]
     conn.close()
 
     return render_template(
@@ -74,12 +96,40 @@ def index():
 def place_details(place_id):
     conn = get_db()
     place = conn.execute(
-        "SELECT * FROM places WHERE id = ? AND active = 1",
-        (place_id,),
+        PLACE_SELECT + " WHERE id = ? AND active = 1", (place_id,)
     ).fetchone()
     conn.close()
-
+    if place is None:
+        abort(404)
     return render_template("place.html", place=place)
+
+
+@app.post("/place/<int:place_id>/rate")
+def rate_place(place_id):
+    value = request.form.get("rating", "")
+    try:
+        rating = int(value)
+    except (TypeError, ValueError):
+        abort(400)
+    if str(rating) != value or rating not in range(1, 6):
+        abort(400)
+
+    conn = get_db()
+    cursor = conn.execute(
+        """
+        UPDATE places
+        SET rating_total = rating_total + ?, rating_count = rating_count + 1
+        WHERE id = ? AND active = 1
+        """,
+        (rating, place_id),
+    )
+    if cursor.rowcount != 1:
+        conn.rollback()
+        conn.close()
+        abort(404)
+    conn.commit()
+    conn.close()
+    return redirect(url_for("place_details", place_id=place_id))
 
 
 if __name__ == "__main__":
